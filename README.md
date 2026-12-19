@@ -3,26 +3,28 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/CaptainJack1568/NT8-AutoLogin/releases/download/v1.1/NT8-AutoLogin-V1.1.zip">Download v1.1 for Windows (ZIP)</a></strong>
+  <strong><a href="https://github.com/CaptainJack1568/NT8-AutoLogin/releases/latest">Download for Windows</a></strong>
   &nbsp; · &nbsp; <a href="https://github.com/CaptainJack1568/NT8-AutoLogin/releases">All releases</a>
   &nbsp; · &nbsp; <a href="NT8%20AutoLogin_UserManual.txt">User guide</a>
   &nbsp; · &nbsp; <a href="LICENSE">MIT license</a>
 </p>
 
-**NT8 AutoLogin** starts NinjaTrader 8.1.x, fills in the sign-in form and submits it. After the first setup, use **Priority Launch** to sign in again without clearing your local market data.
+**NT8 AutoLogin** starts NinjaTrader, fills in the sign-in form and submits it. Once you’ve saved your credentials, click **Priority Launch** to sign in again without clearing local market data.
 
 <p align="center">
-  <img src="docs/images/MainForm.png" width="586" alt="NT8 AutoLogin v1.1 with Priority Launch at the top left, the activity log on the right and the NinjaTrader path below">
+  <img src="docs/images/launcher.png" width="580" alt="Launcher preview with Priority Launch, Reset, Clear Data, the activity log and the NinjaTrader path"><br>
+  <sub>Launcher preview · Start NinjaTrader, reset saved credentials or clear local data.</sub>
 </p>
 
 ## First launch
 
-You’ll need Windows, NinjaTrader 8.1.x and [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48). The v1.1 app runs from a single executable.
+You’ll need Windows, NinjaTrader 8.1.x and [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48).
 
-1. Close NinjaTrader. Extract the ZIP and open `NT8 AutoLogin.exe`.
-2. Check **Main Executable Path**. If you installed NinjaTrader in a different folder, use **Browse...** to select your copy of `NinjaTrader.exe`.
-3. Click **Priority Launch**. Enter your password and select **OK**. Leave the username blank only if NinjaTrader already remembers it.
-4. Check the sign-in result in NinjaTrader. The launcher submits the form, and NinjaTrader handles authentication.
+1. Select **Download for Windows** above and choose the app ZIP on the release page.
+2. Close NinjaTrader, extract the ZIP and open `NT8 AutoLogin.exe`.
+3. Check **Main Executable Path**. If needed, use **Browse...** to select your installed `NinjaTrader.exe`.
+4. Click **Priority Launch**. Enter your password and select **OK**. Leave the username blank only if NinjaTrader already remembers it.
+5. Check the sign-in result in NinjaTrader.
 
 <p align="center">
   <img src="docs/images/CredentialsForm.png" width="366" alt="First-run sign-in dialog with an optional username and a required password">
@@ -32,7 +34,9 @@ The app remembers the executable path after a successful launch. It tries to set
 
 ## Saved credentials
 
-The app saves credentials entered in the sign-in dialog locally and encrypts them with Windows DPAPI for the current Windows user. Use a trusted Windows account. To switch accounts, click **Reset** and enter new details on the next **Priority Launch**. Reset leaves your NinjaTrader data in place.
+The app encrypts credentials from the sign-in dialog with Windows DPAPI and saves them locally for the current Windows user. Only save credentials on a trusted Windows account.
+
+To switch accounts, click **Reset** and enter new details on the next **Priority Launch**. Reset leaves your NinjaTrader data in place.
 
 ## Before you clear data
 
@@ -43,7 +47,7 @@ The app saves credentials entered in the sign-in dialog locally and encrypts the
 | --- | --- |
 | **Priority Launch** | Starts NinjaTrader and submits the sign-in form. Keeps local history. |
 | **Clear Data** | Requires NinjaTrader to be closed. Deletes and recreates the eight folders below. |
-| **Command-line sign-in** | Runs the same cleanup before launching. Passwords passed as arguments may appear in process logs. |
+| **Command line** | Signing in with credentials runs the same cleanup first. Passwords passed as arguments may appear in process logs. |
 
 <details>
 <summary>Which folders are affected?</summary>
@@ -60,13 +64,6 @@ Market Replay files in `db\replay` are outside the cleanup list. Historical Play
 
 </details>
 
-## Releases
-
-| Version | Windows package | Changes |
-| --- | --- | --- |
-| [**v1.1**](https://github.com/CaptainJack1568/NT8-AutoLogin/releases/tag/v1.1) | [Download ZIP](https://github.com/CaptainJack1568/NT8-AutoLogin/releases/download/v1.1/NT8-AutoLogin-V1.1.zip) | Priority Launch comes first. DPI settings are built into the EXE. |
-| [v1.0](https://github.com/CaptainJack1568/NT8-AutoLogin/releases/tag/v1.0) | [Original ZIP](https://github.com/CaptainJack1568/NT8-AutoLogin/releases/download/v1.0/NT8-AutoLogin-V1.0.zip) | First release with automatic sign-in, encrypted local credentials and data cleanup. |
-
 ## Build from source
 
 Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and the [.NET Framework 4.8 Developer Pack](https://dotnet.microsoft.com/download/dotnet-framework/net48) on Windows. Run this command from the repository root.
@@ -75,8 +72,10 @@ Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and t
 dotnet build "NT8 AutoLogin.sln" -c Release
 ```
 
-The executable is in `NT8 AutoLogin\bin\Release\net48\`. See the [v1.1 technical notes](https://github.com/CaptainJack1568/NT8-AutoLogin/blob/v1.1/README.md) for the WinForms and Windows UI Automation implementation.
+The executable is in `NT8 AutoLogin\bin\Release\net48\`.
 
 ## Help and feedback
 
-Read the [user guide](NT8%20AutoLogin_UserManual.txt) or [open an issue](https://github.com/CaptainJack1568/NT8-AutoLogin/issues). Include the app version, NinjaTrader version and steps to reproduce the problem. Remove account details from logs and screenshots before sharing.
+The [user guide](NT8%20AutoLogin_UserManual.txt) covers installation, sign-in and troubleshooting. For downloads and changes in each release, see [Releases](https://github.com/CaptainJack1568/NT8-AutoLogin/releases).
+
+To [report a problem](https://github.com/CaptainJack1568/NT8-AutoLogin/issues), include the app version, NinjaTrader version and steps to reproduce it. Remove account details from logs and screenshots before sharing.

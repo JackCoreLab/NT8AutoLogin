@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Threading.Tasks;
@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace NT8AutoLogin
 {
-    /// <summary>Keeps the standard system title bar and arranges the client area into a header, actions, log card, and path settings.</summary>
+    /// <summary>标准系统标题栏不变；客户区依次显示顶栏说明、左侧操作、右侧日志和路径设置。</summary>
     internal class MainForm : Form
     {
         private static readonly Color WindowBg = Color.FromArgb(240, 240, 240);
@@ -34,25 +34,11 @@ namespace NT8AutoLogin
             Dock = DockStyle.Fill,
         };
 
-        private readonly LinkLabel _discordLink = new LinkLabel
-        {
-            Text = "Discord community: https://discord.gg/sVg76WNZdT",
-            Dock = DockStyle.Fill,
-            AutoEllipsis = true,
-            TextAlign = ContentAlignment.MiddleLeft,
-            LinkBehavior = LinkBehavior.HoverUnderline,
-            ActiveLinkColor = Color.FromArgb(33, 99, 235),
-            LinkColor = Color.FromArgb(33, 99, 235),
-            VisitedLinkColor = Color.FromArgb(33, 99, 235),
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-        };
-
-        private readonly Button _btnClean = new Button { Text = "Clear Data" };
-        private readonly Button _btnLaunch = new Button { Text = "Priority Launch" };
-        private readonly Button _btnReset = new Button { Text = "Reset" };
-        private readonly Button _btnBrowsePath = new Button { Text = "Browse..." };
-        private readonly Button _btnDefaultPath = new Button { Text = "Default" };
+        private readonly Button _btnClean = new Button { Text = Ui.Clear };
+        private readonly Button _btnLaunch = new Button { Text = Ui.Launch };
+        private readonly Button _btnReset = new Button { Text = Ui.Reset };
+        private readonly Button _btnBrowsePath = new Button { Text = Ui.Pick("浏览...", "Browse...") };
+        private readonly Button _btnDefaultPath = new Button { Text = Ui.Pick("默认路径", "Default") };
         private readonly TextBox _ninjaPath = new TextBox
         {
             Text = Program.LoadPreferredNinjaExePathOrDefault(),
@@ -65,7 +51,8 @@ namespace NT8AutoLogin
 
         public MainForm()
         {
-            Text = "NT8 AutoLogin V1.1";
+            SuspendLayout();
+            Text = "NT8 AutoLogin V" + Ui.Version;
             try
             {
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -75,7 +62,8 @@ namespace NT8AutoLogin
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            AutoScaleMode = AutoScaleMode.Font;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleDimensions = new SizeF(96f, 96f);
             DoubleBuffered = true;
             BackColor = WindowBg;
             Padding = new Padding(0);
@@ -101,17 +89,17 @@ namespace NT8AutoLogin
             _ninjaPath.WordWrap = false;
             _ninjaPath.ScrollBars = ScrollBars.Horizontal;
             _ninjaPath.Dock = DockStyle.Fill;
-            _discordLink.LinkClicked += (_, __) => OpenLink("https://discord.gg/sVg76WNZdT");
 
             var topBarLabel = new Label
             {
-                Text = "NinjaTrader 8  ·  Priority Launch & Auto Sign-In  ·  Clear Local Data",
+                Text = Ui.Pick("NinjaTrader 8  ·  优先启动与自动登录  ·  清理本地数据",
+                    "NinjaTrader 8  ·  Priority Launch & Auto Sign-In  ·  Clear Local Data"),
+                UseMnemonic = false,
                 ForeColor = BandText,
                 Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular),
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 AutoEllipsis = true,
-                UseMnemonic = false,
             };
 
             var topBar = new BufferedPanel
@@ -137,23 +125,8 @@ namespace NT8AutoLogin
                 Padding = new Padding(8, 8, 8, 8),
                 Margin = Padding.Empty,
             };
-            var logLayout = new BufferedTableLayout
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 3,
-                BackColor = LogPaper,
-                Margin = Padding.Empty,
-                Padding = Padding.Empty,
-            };
-            logLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            logLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24f));
-            logLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
-            logLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-            logLayout.Controls.Add(_discordLink, 0, 0);
-            logLayout.Controls.Add(new BufferedPanel { Dock = DockStyle.Fill, BackColor = DividerColor, Margin = Padding.Empty }, 0, 1);
-            logLayout.Controls.Add(_log, 0, 2);
-            logInner.Controls.Add(logLayout);
+            _log.AccessibleName = Ui.Pick("操作日志", "Activity log");
+            logInner.Controls.Add(_log);
             logCard.Controls.Add(logInner);
 
             var btnStack = new BufferedTableLayout
@@ -216,7 +189,7 @@ namespace NT8AutoLogin
             pathTitleRow.ColumnStyles.Clear();
             pathTitleRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             pathTitleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            var pathTitle = MakeSectionTitle("Main Executable Path");
+            var pathTitle = MakeSectionTitle(Ui.Pick("主程序路径", "Main Executable Path"));
             pathTitle.AutoSize = true;
             var pathHint = MakeSectionHint("NinjaTrader.exe");
             pathHint.TextAlign = ContentAlignment.MiddleLeft;
@@ -310,19 +283,24 @@ namespace NT8AutoLogin
 
             Controls.Add(root);
             ClientSize = new Size(580, topBarHeight + contentHeight + settingsHeight + 2);
+            ResumeLayout(true);
 
-            _btnClean.Click += async (_, __) => await RunCleanAsync();
+            _ninjaPath.AccessibleName = pathTitle.Text;
+            _ninjaPath.TabIndex = 0;
+            _btnBrowsePath.TabIndex = 1;
+            _btnDefaultPath.TabIndex = 2;
+            _btnClean.Click += (_, __) => ShowCleanupPage(root);
             _btnLaunch.Click += (_, __) => RunLaunchAsync();
             _btnReset.Click += (_, __) => OnResetCredentials();
             _btnBrowsePath.Click += (_, __) => OnBrowsePath();
             _btnDefaultPath.Click += (_, __) => OnUseDefaultPath();
 
-            AppendLog("--------- Started ---------");
-            AppendLog("Ready. Click 'Priority Launch'; use 'Reset' to switch accounts; use 'Clear Data' for local cleanup.");
+            AppendLog(Ui.Pick("准备就绪。点击「优先启动」登录 NinjaTrader。", "Ready. Select Priority Launch to sign in to NinjaTrader."));
+            AppendLog(Ui.Pick("更换账号请点「重置」。清除数据前可以选择要清理的项目。", "Use Reset to switch accounts. Clear Data lets you choose what to remove."));
             LogSavedPathStatus();
         }
 
-        private static void StyleActionButton(Button b)
+        internal static void StyleActionButton(Button b)
         {
             b.FlatStyle = FlatStyle.Flat;
             b.FlatAppearance.BorderSize = 1;
@@ -333,7 +311,7 @@ namespace NT8AutoLogin
             b.TextAlign = ContentAlignment.MiddleCenter;
             b.UseCompatibleTextRendering = true;
             b.Cursor = Cursors.Hand;
-            b.TabStop = false;
+            b.TabStop = true;
             b.AutoSize = false;
             b.FlatAppearance.MouseOverBackColor = ButtonHoverBg;
             b.FlatAppearance.MouseDownBackColor = ButtonPressBg;
@@ -378,12 +356,12 @@ namespace NT8AutoLogin
             try
             {
                 Program.ClearSavedCredentials();
-                AppendLog("Saved local sign-in credentials were cleared. The next Priority Launch will prompt again.");
+                AppendLog(Ui.Pick("已清除保存的登录信息。下次优先启动时请重新输入。", "Saved sign-in details cleared. Priority Launch will ask for them next time."));
             }
             catch (Exception ex)
             {
-                AppendLog("Reset failed: " + ex.Message);
-                MessageBox.Show(this, "Unable to delete the credential file:\n" + ex.Message, "Reset", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                AppendLog(Ui.Pick("重置失败。", "Reset failed. ") + ex.Message);
+                MessageBox.Show(this, Ui.Pick("无法删除已保存的登录信息。\n", "Could not remove saved sign-in details.\n") + ex.Message, Ui.Reset, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -397,18 +375,6 @@ namespace NT8AutoLogin
             _log.AppendText(line + Environment.NewLine);
         }
 
-        private void OpenLink(string url)
-        {
-            try
-            {
-                Process.Start(url);
-            }
-            catch (Exception ex)
-            {
-                AppendLog("Unable to open link: " + ex.Message);
-            }
-        }
-
         private void LogSavedPathStatus()
         {
             string savedPath;
@@ -416,9 +382,9 @@ namespace NT8AutoLogin
                 return;
 
             if (File.Exists(savedPath))
-                AppendLog("Loaded the last successful executable path.");
+                AppendLog(Ui.Pick("已加载上次使用的主程序路径。", "Loaded the last used program path."));
             else
-                AppendLog("Note: the previously saved executable path is no longer valid. Please browse again or switch back to the default path.");
+                AppendLog(Ui.Pick("上次保存的路径无效，请重新选择或恢复默认路径。", "The saved path is unavailable. Browse for NinjaTrader.exe or select Default."));
         }
 
         private void OnBrowsePath()
@@ -427,8 +393,9 @@ namespace NT8AutoLogin
 
             using (var dlg = new OpenFileDialog())
             {
-                dlg.Title = "Select NinjaTrader.exe";
-                dlg.Filter = "NinjaTrader.exe|NinjaTrader.exe|Executable Files (*.exe)|*.exe|All Files (*.*)|*.*";
+                dlg.Title = Ui.Pick("选择 NinjaTrader.exe", "Select NinjaTrader.exe");
+                dlg.Filter = Ui.Pick("NinjaTrader.exe|NinjaTrader.exe|可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*",
+                    "NinjaTrader.exe|NinjaTrader.exe|Programs (*.exe)|*.exe|All files (*.*)|*.*");
                 dlg.CheckFileExists = true;
                 dlg.Multiselect = false;
                 dlg.FileName = "NinjaTrader.exe";
@@ -443,7 +410,7 @@ namespace NT8AutoLogin
                     return;
 
                 _ninjaPath.Text = dlg.FileName;
-                AppendLog("Selected executable path: " + dlg.FileName);
+                AppendLog(Ui.Pick("已选择 ", "Selected ") + dlg.FileName);
             }
         }
 
@@ -451,7 +418,7 @@ namespace NT8AutoLogin
         {
             if (_busy) return;
             _ninjaPath.Text = Program.DefaultNinjaExePath;
-            AppendLog("Restored the default executable path.");
+            AppendLog(Ui.Pick("已恢复默认主程序路径。", "Restored the default program path."));
         }
 
         private void SetBusy(bool busy)
@@ -470,23 +437,78 @@ namespace NT8AutoLogin
             _ninjaPath.Enabled = !busy;
         }
 
-        private async Task RunCleanAsync()
+        private void ShowCleanupPage(Control home)
+        {
+            if (_busy || !home.Visible) return;
+            var page = new CleanupPage();
+            void GoBack()
+            {
+                CancelButton = null;
+                Controls.Remove(page);
+                page.Dispose();
+                home.Visible = true;
+                _btnClean.Focus();
+            }
+
+            page.Cancel.Click += (_, __) => GoBack();
+            page.Confirm.Click += async (_, __) =>
+            {
+                var items = page.Selection;
+                if (items.Length == 0 || _busy) return;
+                bool running;
+                try
+                {
+                    running = Program.IsNinjaTraderRunning();
+                }
+                catch (Exception ex)
+                {
+                    string warning = Ui.Pick("无法检查 NinjaTrader 运行状态，已停止清理。", "Cannot check if NinjaTrader is running. Cleanup stopped.");
+                    MessageBox.Show(this, warning + Environment.NewLine + ex.Message, Ui.Clear, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (running)
+                {
+                    MessageBox.Show(this, Ui.CloseBeforeCleaning, Ui.Clear, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                CancelButton = null;
+                page.BeginCleaning();
+                await RunCleanAsync(items);
+                GoBack();
+            };
+
+            home.Visible = false;
+            Controls.Add(page);
+            CancelButton = page.Cancel;
+            page.Cancel.DialogResult = DialogResult.None;
+            page.SelectNextControl(null, true, true, true, false);
+        }
+
+        private async Task RunCleanAsync(IReadOnlyCollection<CleanItem> selection)
         {
             if (_busy) return;
+            void WaitForCleanup(object sender, FormClosingEventArgs e)
+            {
+                if (e.CloseReason != CloseReason.UserClosing) return;
+                e.Cancel = true;
+                AppendLog(Ui.Pick("正在清理，请在完成后关闭窗口。", "Please wait for cleanup to finish before closing."));
+            }
             SetBusy(true);
+            FormClosing += WaitForCleanup;
             try
             {
-                AppendLog("Cleaning NinjaTrader 8 local data directories...");
-                await Task.Run(() => Program.RunNinjaClean(AppendLog));
-                AppendLog("Cleanup complete.");
+                AppendLog(Ui.Pick("正在清除所选数据…", "Clearing selected data…"));
+                await Task.Run(() => Program.RunNinjaClean(selection, AppendLog));
+                AppendLog(Ui.Pick("清除完成。", "Cleanup complete."));
             }
             catch (Exception ex)
             {
-                AppendLog("Operation failed: " + ex.Message);
-                MessageBox.Show(this, "An error occurred while cleaning data:\n" + ex.Message, "Clear Data Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                AppendLog(Ui.Pick("清理中止。", "Cleanup stopped. ") + ex.Message);
+                MessageBox.Show(this, ex.Message, Ui.Pick("清除数据失败", "Cleanup failed"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
+                FormClosing -= WaitForCleanup;
                 SetBusy(false);
             }
         }
@@ -497,14 +519,15 @@ namespace NT8AutoLogin
             string exe = _ninjaPath.Text.Trim();
             if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
             {
-                MessageBox.Show(this, "Please provide a valid NinjaTrader main executable path (NinjaTrader.exe).", "Priority Launch", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Ui.InvalidPath, Ui.Launch, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             if (Program.IsNinjaTraderRunning())
             {
-                AppendLog("NinjaTrader is already running. Close it before using 'Priority Launch'.");
-                MessageBox.Show(this, "NinjaTrader is already running. Please close it before using Priority Launch.", "Priority Launch", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                string message = Ui.Pick("NinjaTrader 正在运行，请先关闭再优先启动。", "Close NinjaTrader before using Priority Launch.");
+                AppendLog(message);
+                MessageBox.Show(this, message, Ui.Launch, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -518,12 +541,12 @@ namespace NT8AutoLogin
                     {
                         if (dlg.ShowDialog(this) != DialogResult.OK)
                         {
-                            AppendLog("Canceled. Sign-in information was not saved.");
+                            AppendLog(Ui.Pick("已取消，未保存登录信息。", "Canceled. No sign-in details were saved."));
                             return;
                         }
                         if (string.IsNullOrEmpty(dlg.Password))
                         {
-                            MessageBox.Show(this, "Password cannot be empty.", "Priority Launch", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            MessageBox.Show(this, Ui.EmptyPassword, Ui.Launch, MessageBoxButtons.OK, MessageBoxIcon.Information);
                             return;
                         }
                         Program.SaveCredentials(dlg.Username, dlg.Password);
@@ -532,17 +555,16 @@ namespace NT8AutoLogin
                     }
                 }
 
-                AppendLog("Launching NinjaTrader (high priority + auto sign-in)...");
-                // Keep UI Automation on the WinForms STA thread.
+                AppendLog(Ui.Pick("正在以高优先级启动 NinjaTrader 并自动登录…", "Starting NinjaTrader with high priority and signing in…"));
                 Program.LaunchNinjaTrader(user, pass, exe);
                 Program.SavePreferredNinjaExePath(exe);
-                AppendLog("Launch and auto sign-in completed.");
-                AppendLog("The current executable path was saved automatically.");
+                AppendLog(Ui.Pick("已启动并提交登录信息。", "NinjaTrader started. Sign-in details submitted."));
+                AppendLog(Ui.Pick("已保存当前主程序路径。", "Saved the program path."));
             }
             catch (Exception ex)
             {
-                AppendLog("Operation failed: " + ex.Message);
-                MessageBox.Show(this, "Launch failed:\n" + ex.Message, "Priority Launch Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                AppendLog(Ui.Pick("启动失败。", "Launch failed. ") + ex.Message);
+                MessageBox.Show(this, ex.Message, Ui.Pick("优先启动失败", "Priority Launch failed"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {

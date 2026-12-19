@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <ApplicationManifest>..\src\NT8 AutoLogin\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <!-- Link the real views and cleanup code. Never include the launcher's entry point. -->
+  <ItemGroup>
+    <Compile Include="..\src\NT8 AutoLogin\*.cs" Exclude="..\src\NT8 AutoLogin\Program.cs" />
+    <Compile Include="..\src\NT8 AutoLogin\Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+</Project>

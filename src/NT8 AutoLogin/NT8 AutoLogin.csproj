@@ -16,6 +16,7 @@
     <GenerateSupportedRuntime Condition="'$(Configuration)' == 'Release'">false</GenerateSupportedRuntime>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="LICENSE" />
     <Reference Include="System.Security" />
     <Reference Include="UIAutomationClient" />
     <Reference Include="UIAutomationTypes" />

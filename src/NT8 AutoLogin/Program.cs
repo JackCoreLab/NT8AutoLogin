@@ -16,7 +16,7 @@ namespace NT8AutoLogin
         public const string DefaultNinjaExePath = @"C:\Program Files\NinjaTrader 8\bin\NinjaTrader.exe";
         private const int ProcessStartTimeoutMs = 30000;
         private const int WindowReadyTimeoutMs = 30000;
-        private static readonly string[] LoginButtonNames = { "Log In", "Login", "Sign In", "Sign in" };
+        private static readonly string[] LoginButtonNames = { "登录", "Log In", "Login", "Sign In", "Sign in" };
 
         private sealed class LoginElements
         {
@@ -40,7 +40,7 @@ namespace NT8AutoLogin
             return Path.Combine(GetAppDataFolder(), "settings.ini");
         }
 
-        /// <summary>Deletes locally saved sign-in credentials so the next Priority Launch prompts again.</summary>
+        /// <summary>删除本地已保存的登录凭据；下次「优先启动」将重新弹出录入。</summary>
         public static void ClearSavedCredentials()
         {
             string path = GetCredentialPath();
@@ -115,7 +115,7 @@ namespace NT8AutoLogin
         public static void SavePreferredNinjaExePath(string ninjaExe)
         {
             if (string.IsNullOrWhiteSpace(ninjaExe))
-                throw new InvalidOperationException("Please provide a valid NinjaTrader main executable path (NinjaTrader.exe).");
+                throw new InvalidOperationException(Ui.InvalidPath);
 
             string path = GetSettingsPath();
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -173,52 +173,16 @@ namespace NT8AutoLogin
             }
         }
 
-        private static readonly string[] DefaultCleanFolders =
+        // CLI keeps the original full list. The GUI passes only the reviewed items.
+        public static void RunNinjaClean(Action<string> log) => RunNinjaClean(CleanItem.All, log);
+
+        internal static void RunNinjaClean(IReadOnlyCollection<CleanItem> selection, Action<string> log)
         {
-            "cache",
-            Path.Combine("db", "cache"),
-            Path.Combine("db", "day"),
-            Path.Combine("db", "minute"),
-            Path.Combine("db", "tick"),
-            "tmp",
-            "trace",
-            "log"
-        };
+            string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (string.IsNullOrWhiteSpace(documents))
+                throw new IOException(Ui.Pick("找不到 Windows 文档目录。", "The Windows Documents folder is unavailable."));
 
-        private static void CleanNinjaFolders(Action<string> log)
-        {
-            string ntDocDir = Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "NinjaTrader 8"));
-            Action<string> write = log ?? (_ => { });
-
-            foreach (string folder in DefaultCleanFolders)
-            {
-                string path = Path.GetFullPath(Path.Combine(ntDocDir, folder));
-                EnsurePathInsideRoot(ntDocDir, path);
-                write("Deleting and recreating directory: " + folder);
-                try
-                {
-                    if (Directory.Exists(path))
-                    {
-                        Directory.Delete(path, true);
-                        write("Deleted directory: " + folder);
-                    }
-
-                    Directory.CreateDirectory(path);
-                    write("Recreated empty directory: " + folder);
-                }
-                catch (Exception ex)
-                {
-                    throw new IOException("Failed to process directory: " + folder + ". Reason: " + ex.Message, ex);
-                }
-            }
-        }
-
-        public static void RunNinjaClean(Action<string> log)
-        {
-            if (IsNinjaTraderRunning())
-                throw new InvalidOperationException("NinjaTrader is already running. Please close it before cleaning data.");
-
-            CleanNinjaFolders(log);
+            Cleanup.Execute(Path.Combine(documents, "NinjaTrader 8"), selection, IsNinjaTraderRunning, log);
         }
 
         public static void LaunchNinjaTrader(string userName, string passwd, string ninjaExe)
@@ -226,12 +190,12 @@ namespace NT8AutoLogin
             ValidateNinjaExecutable(ninjaExe);
 
             if (string.IsNullOrWhiteSpace(passwd))
-                throw new InvalidOperationException("Password cannot be empty.");
+                throw new InvalidOperationException(Ui.EmptyPassword);
 
             var startInfo = new ProcessStartInfo(ninjaExe) { UseShellExecute = true };
             Process ninjaProc = Process.Start(startInfo);
             if (ninjaProc == null)
-                throw new InvalidOperationException("Unable to launch NinjaTrader.");
+                throw new InvalidOperationException(Ui.Pick("无法启动 NinjaTrader。", "NinjaTrader could not start."));
 
             WaitForProcessReady(ninjaProc, ProcessStartTimeoutMs);
 
@@ -240,10 +204,10 @@ namespace NT8AutoLogin
             AutomationElement loginWindow = WaitForLoginWindow(ninjaProc, WindowReadyTimeoutMs);
             LoginElements elements = WaitForLoginElements(loginWindow, WindowReadyTimeoutMs);
 
-            SetEditValue(elements.PasswordEdit, passwd, "password field");
+            SetEditValue(elements.PasswordEdit, passwd, Ui.Pick("密码输入框", "password field"));
 
             if (!string.IsNullOrWhiteSpace(userName) && elements.UserNameEdit != null)
-                SetEditValue(elements.UserNameEdit, userName, "username field");
+                SetEditValue(elements.UserNameEdit, userName, Ui.Pick("用户名输入框", "username field"));
 
             InvokeLoginButton(elements.LoginButton);
         }
@@ -259,7 +223,7 @@ namespace NT8AutoLogin
                 if (args.Length == 1 && string.Equals(args[0], "--reset", StringComparison.OrdinalIgnoreCase))
                     ClearSavedCredentials();
 
-                // Command line: NT8 AutoLogin.exe "username" "password" [optional exe path]
+                // 命令行：NT8 AutoLogin.exe "用户" "密码" [可选 exe 路径] —— 先清除再启动并填密码
                 if (args.Length >= 2)
                 {
                     string userName = args[0];
@@ -286,14 +250,6 @@ namespace NT8AutoLogin
             }
         }
 
-        private static void EnsurePathInsideRoot(string rootPath, string candidatePath)
-        {
-            string normalizedRoot = rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                + Path.DirectorySeparatorChar;
-            if (!candidatePath.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Detected an unexpected directory path. Cleanup was aborted.");
-        }
-
         public static bool IsNinjaTraderRunning()
         {
             return Process.GetProcessesByName("NinjaTrader").Length > 0;
@@ -302,10 +258,10 @@ namespace NT8AutoLogin
         private static void ValidateNinjaExecutable(string ninjaExe)
         {
             if (string.IsNullOrWhiteSpace(ninjaExe))
-                throw new InvalidOperationException("Please provide a valid NinjaTrader main executable path (NinjaTrader.exe).");
+                throw new InvalidOperationException(Ui.InvalidPath);
 
             if (!File.Exists(ninjaExe))
-                throw new FileNotFoundException("NinjaTrader.exe was not found. Please verify the path.", ninjaExe);
+                throw new FileNotFoundException(Ui.Pick("找不到 NinjaTrader.exe，请检查路径。", "NinjaTrader.exe was not found. Check its path."), ninjaExe);
         }
 
         private static void WaitForProcessReady(Process process, int timeoutMs)
@@ -315,7 +271,7 @@ namespace NT8AutoLogin
             {
                 process.Refresh();
                 if (process.HasExited)
-                    throw new InvalidOperationException("NinjaTrader exited immediately after launch. Auto sign-in cannot continue.");
+                    throw new InvalidOperationException(Ui.Pick("NinjaTrader 启动后立即退出，无法继续自动登录。", "NinjaTrader exited immediately after starting. Sign-in stopped."));
 
                 try
                 {
@@ -330,7 +286,7 @@ namespace NT8AutoLogin
                 Thread.Sleep(100);
             }
 
-            throw new TimeoutException("Timed out while waiting for NinjaTrader to become interactive.");
+            throw new TimeoutException(Ui.Pick("等待 NinjaTrader 就绪超时。", "Timed out waiting for NinjaTrader to become ready."));
         }
 
         private static AutomationElement WaitForLoginWindow(Process process, int timeoutMs)
@@ -340,7 +296,7 @@ namespace NT8AutoLogin
             {
                 process.Refresh();
                 if (process.HasExited)
-                    throw new InvalidOperationException("NinjaTrader exited before auto sign-in could continue.");
+                    throw new InvalidOperationException(Ui.Pick("NinjaTrader 已退出，无法继续自动登录。", "NinjaTrader exited before sign-in finished."));
 
                 IntPtr handle = process.MainWindowHandle;
                 if (handle != IntPtr.Zero)
@@ -362,7 +318,7 @@ namespace NT8AutoLogin
                 Thread.Sleep(100);
             }
 
-            throw new TimeoutException("Timed out while waiting for the NinjaTrader sign-in window.");
+            throw new TimeoutException(Ui.Pick("等待 NinjaTrader 登录窗口出现超时。", "Timed out waiting for the NinjaTrader sign-in window."));
         }
 
         private static LoginElements WaitForLoginElements(AutomationElement loginWindow, int timeoutMs)
@@ -383,7 +339,7 @@ namespace NT8AutoLogin
                 Thread.Sleep(100);
             }
 
-            throw new TimeoutException("Unable to identify the password field or sign-in button in the NinjaTrader sign-in window.");
+            throw new TimeoutException(Ui.Pick("无法识别 NinjaTrader 的密码框或登录按钮。", "Could not find the password field or sign-in button in NinjaTrader."));
         }
 
         private static LoginElements FindLoginElements(AutomationElement loginWindow)
@@ -486,11 +442,11 @@ namespace NT8AutoLogin
         private static void SetEditValue(AutomationElement element, string value, string elementName)
         {
             if (element == null)
-                throw new InvalidOperationException("Unable to find the " + elementName + ".");
+                throw new InvalidOperationException(Ui.Pick($"未找到{elementName}。", $"Could not find the {elementName}."));
 
             object valuePatternObj;
             if (!element.TryGetCurrentPattern(ValuePattern.Pattern, out valuePatternObj))
-                throw new InvalidOperationException("The " + elementName + " does not support ValuePattern, so it cannot be filled automatically.");
+                throw new InvalidOperationException(Ui.Pick($"无法自动填写{elementName}。", $"Could not fill in the {elementName} automatically."));
 
             var valuePattern = (ValuePattern)valuePatternObj;
             valuePattern.SetValue(value ?? string.Empty);
@@ -499,11 +455,11 @@ namespace NT8AutoLogin
         private static void InvokeLoginButton(AutomationElement button)
         {
             if (button == null)
-                throw new InvalidOperationException("Unable to find the sign-in button.");
+                throw new InvalidOperationException(Ui.Pick("未找到登录按钮。", "The sign-in button was not found."));
 
             object invokePatternObj;
             if (!button.TryGetCurrentPattern(InvokePattern.Pattern, out invokePatternObj))
-                throw new InvalidOperationException("The sign-in button does not support InvokePattern, so it cannot be triggered automatically.");
+                throw new InvalidOperationException(Ui.Pick("无法自动点击登录按钮。", "Could not activate the sign-in button automatically."));
 
             ((InvokePattern)invokePatternObj).Invoke();
         }

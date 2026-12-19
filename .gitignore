@@ -1,7 +1,8 @@
-bin/
-obj/
+/发布/
+/dist/
+/artifacts/
+**/bin/
+**/obj/
 .vs/
 *.user
 *.suo
-*.pdb
-*.cache

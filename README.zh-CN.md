@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/CaptainJack1568/NT8AutoLogin/releases/latest">下载 Windows 版</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/CaptainJack1568/NT8AutoLogin/releases">全部版本</a>
+  <strong><a href="https://github.com/JackCoreLab/NT8AutoLogin/releases/latest">下载 Windows 版</a></strong>
+  &nbsp; · &nbsp; <a href="https://github.com/JackCoreLab/NT8AutoLogin/releases">全部版本</a>
   &nbsp; · &nbsp; <a href="PORTABLE.md">使用说明</a>
   &nbsp; · &nbsp; <a href="LICENSE">MIT 许可证</a>
 </p>
@@ -29,7 +29,7 @@
 
 **系统要求** · Windows、NinjaTrader 8.1.x 和 [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) 或更高的 4.x 版本。运行程序无需安装 SDK。
 
-1. 打开[最新版本](https://github.com/CaptainJack1568/NT8AutoLogin/releases/latest)，在 **Assets** 下下载 **.exe** 文件。关闭 NinjaTrader，双击下载的文件即可运行。
+1. 打开[最新版本](https://github.com/JackCoreLab/NT8AutoLogin/releases/latest)，在 **Assets** 下下载 **.exe** 文件。关闭 NinjaTrader，双击下载的文件即可运行。
 2. 检查 **主程序路径**。如有需要，点击 **浏览...**，选择已安装的 `NinjaTrader.exe`。
 3. 点击 **优先启动**，填写密码并点击 **确定**。只有在 NinjaTrader 已记住正确用户名时，才可留空用户名。
 4. 在 NinjaTrader 中确认登录结果。启动器会在提交登录表单后记住主程序路径。

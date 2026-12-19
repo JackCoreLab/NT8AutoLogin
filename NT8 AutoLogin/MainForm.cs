@@ -7,19 +7,20 @@ using System.Windows.Forms;
 
 namespace NT8AutoLogin
 {
-    /// <summary>Keeps the standard system title bar and arranges the client area into header, actions, log card, and path bar.</summary>
+    /// <summary>Keeps the standard system title bar and arranges the client area into a header, actions, log card, and path settings.</summary>
     internal class MainForm : Form
     {
-        private static readonly Color WindowBg = Color.FromArgb(247, 249, 251);
-        private static readonly Color DividerColor = Color.FromArgb(224, 229, 235);
-        private static readonly Color ButtonBg = Color.FromArgb(255, 255, 255);
-        private static readonly Color ButtonHoverBg = Color.FromArgb(245, 247, 250);
-        private static readonly Color ButtonPressBg = Color.FromArgb(237, 241, 245);
-        private static readonly Color ButtonBorder = Color.FromArgb(204, 212, 220);
-        private static readonly Color ButtonText = Color.FromArgb(37, 49, 63);
-        private static readonly Color BandText = Color.FromArgb(48, 60, 74);
+        private static readonly Color WindowBg = Color.FromArgb(240, 240, 240);
+        private static readonly Color DividerColor = Color.FromArgb(221, 221, 221);
+        private static readonly Color ButtonBg = Color.FromArgb(236, 236, 236);
+        private static readonly Color ButtonHoverBg = Color.FromArgb(226, 226, 226);
+        private static readonly Color ButtonPressBg = Color.FromArgb(218, 218, 218);
+        private static readonly Color ButtonBorder = Color.FromArgb(187, 187, 187);
+        private static readonly Color ButtonText = Color.FromArgb(26, 26, 26);
+        private static readonly Color BandText = Color.FromArgb(26, 26, 26);
+        private static readonly Color HintText = Color.FromArgb(77, 77, 77);
         private static readonly Color LogPaper = Color.White;
-        private static readonly Color CardEdge = Color.FromArgb(210, 218, 226);
+        private static readonly Color CardEdge = Color.FromArgb(187, 187, 187);
 
         private readonly TextBox _log = new TextBox
         {
@@ -51,13 +52,12 @@ namespace NT8AutoLogin
         private readonly Button _btnLaunch = new Button { Text = "Priority Launch" };
         private readonly Button _btnReset = new Button { Text = "Reset" };
         private readonly Button _btnBrowsePath = new Button { Text = "Browse..." };
-        private readonly Button _btnDefaultPath = new Button { Text = "Default Path" };
-
+        private readonly Button _btnDefaultPath = new Button { Text = "Default" };
         private readonly TextBox _ninjaPath = new TextBox
         {
             Text = Program.LoadPreferredNinjaExePathOrDefault(),
             Font = new Font("Microsoft YaHei UI", 9f),
-            BorderStyle = BorderStyle.FixedSingle,
+            BorderStyle = BorderStyle.None,
             BackColor = Color.White,
         };
 
@@ -65,7 +65,7 @@ namespace NT8AutoLogin
 
         public MainForm()
         {
-            Text = "NT8 AutoLogin V1.0";
+            Text = "NT8 AutoLogin V1.1";
             try
             {
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -82,22 +82,22 @@ namespace NT8AutoLogin
             Font = new Font("Microsoft YaHei UI", 9f);
 
             const int topBarHeight = 34;
-            const int buttonColumnWidth = 206;
+            const int buttonColumnWidth = 155;
             const int sectionInset = 14;
             const int contentColumnGap = sectionInset;
             const int buttonHeight = 40;
             const int buttonGap = 10;
-            const int bottomBarTopPadding = 6;
-            const int bottomBarBottomPadding = 11;
-            const int pathRowGap = 2;
+            const int settingsInset = 16;
+            const int settingsVerticalGap = 6;
+            const int pathBottomGap = 12;
 
             StyleActionButton(_btnClean);
             StyleActionButton(_btnLaunch);
             StyleActionButton(_btnReset);
             StyleActionButton(_btnBrowsePath);
             StyleActionButton(_btnDefaultPath);
-
             _ninjaPath.Multiline = false;
+            _ninjaPath.AutoSize = true;
             _ninjaPath.WordWrap = false;
             _ninjaPath.ScrollBars = ScrollBars.Horizontal;
             _ninjaPath.Dock = DockStyle.Fill;
@@ -105,12 +105,13 @@ namespace NT8AutoLogin
 
             var topBarLabel = new Label
             {
-                Text = "NinjaTrader 8  ·  Clear Local Data  ·  Priority Launch & Auto Sign-In",
+                Text = "NinjaTrader 8  ·  Priority Launch & Auto Sign-In  ·  Clear Local Data",
                 ForeColor = BandText,
                 Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular),
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 AutoEllipsis = true,
+                UseMnemonic = false,
             };
 
             var topBar = new BufferedPanel
@@ -127,12 +128,14 @@ namespace NT8AutoLogin
                 Dock = DockStyle.Fill,
                 BackColor = CardEdge,
                 Padding = new Padding(1),
+                Margin = Padding.Empty,
             };
             var logInner = new BufferedPanel
             {
                 Dock = DockStyle.Fill,
                 BackColor = LogPaper,
                 Padding = new Padding(8, 8, 8, 8),
+                Margin = Padding.Empty,
             };
             var logLayout = new BufferedTableLayout
             {
@@ -175,11 +178,11 @@ namespace NT8AutoLogin
             _btnClean.Margin = Padding.Empty;
             _btnLaunch.Margin = Padding.Empty;
             _btnReset.Margin = Padding.Empty;
-            btnStack.Controls.Add(_btnClean, 0, 0);
+            btnStack.Controls.Add(_btnLaunch, 0, 0);
             btnStack.Controls.Add(new BufferedPanel { Dock = DockStyle.Fill, BackColor = WindowBg, Margin = Padding.Empty }, 0, 1);
-            btnStack.Controls.Add(_btnLaunch, 0, 2);
+            btnStack.Controls.Add(_btnReset, 0, 2);
             btnStack.Controls.Add(new BufferedPanel { Dock = DockStyle.Fill, BackColor = WindowBg, Margin = Padding.Empty }, 0, 3);
-            btnStack.Controls.Add(_btnReset, 0, 4);
+            btnStack.Controls.Add(_btnClean, 0, 4);
 
             var contentTable = new BufferedTableLayout
             {
@@ -198,17 +201,28 @@ namespace NT8AutoLogin
             contentTable.Controls.Add(new BufferedPanel { BackColor = WindowBg, Dock = DockStyle.Fill, Margin = Padding.Empty }, 1, 0);
             contentTable.Controls.Add(logCard, 2, 0);
 
-            var pathLabel = new Label
-            {
-                Text = "Main Executable Path (NinjaTrader.exe)",
-                ForeColor = BandText,
-                Font = new Font("Microsoft YaHei UI", 9f),
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-            };
+            const int sectionTitleHeight = 20;
+            int pathBoxHeight = Math.Max(28, _ninjaPath.PreferredHeight + 2);
 
-            int pathLabelHeight = Math.Max(18, pathLabel.PreferredHeight);
-            int pathBoxHeight = Math.Max(26, _ninjaPath.PreferredHeight + 2);
+            var pathTitleRow = new BufferedTableLayout
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = WindowBg,
+                Padding = Padding.Empty,
+                Margin = Padding.Empty,
+            };
+            pathTitleRow.ColumnStyles.Clear();
+            pathTitleRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            pathTitleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            var pathTitle = MakeSectionTitle("Main Executable Path");
+            pathTitle.AutoSize = true;
+            var pathHint = MakeSectionHint("NinjaTrader.exe");
+            pathHint.TextAlign = ContentAlignment.MiddleLeft;
+            pathHint.Padding = Padding.Empty;
+            pathTitleRow.Controls.Add(pathTitle, 0, 0);
+            pathTitleRow.Controls.Add(pathHint, 1, 0);
 
             var pathBlock = new BufferedTableLayout
             {
@@ -222,14 +236,13 @@ namespace NT8AutoLogin
             pathBlock.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             pathBlock.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 82f));
             pathBlock.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 82f));
-            pathBlock.RowStyles.Add(new RowStyle(SizeType.Absolute, pathLabelHeight));
-            pathBlock.RowStyles.Add(new RowStyle(SizeType.Absolute, pathRowGap));
+            pathBlock.RowStyles.Add(new RowStyle(SizeType.Absolute, sectionTitleHeight));
+            pathBlock.RowStyles.Add(new RowStyle(SizeType.Absolute, settingsVerticalGap));
             pathBlock.RowStyles.Add(new RowStyle(SizeType.Absolute, pathBoxHeight));
-            pathBlock.Controls.Add(pathLabel, 0, 0);
-            pathBlock.SetColumnSpan(pathLabel, 3);
+            pathBlock.Controls.Add(pathTitleRow, 0, 0);
+            pathBlock.SetColumnSpan(pathTitleRow, 3);
             pathBlock.Controls.Add(new BufferedPanel { Dock = DockStyle.Fill, BackColor = WindowBg, Margin = Padding.Empty }, 0, 1);
             pathBlock.SetColumnSpan(pathBlock.GetControlFromPosition(0, 1), 3);
-            pathBlock.Controls.Add(_ninjaPath, 0, 2);
             pathBlock.Controls.Add(_btnBrowsePath, 1, 2);
             pathBlock.Controls.Add(_btnDefaultPath, 2, 2);
 
@@ -238,18 +251,43 @@ namespace NT8AutoLogin
             _btnBrowsePath.Margin = new Padding(8, 0, 0, 0);
             _btnDefaultPath.Margin = new Padding(8, 0, 0, 0);
 
-            var bottomBar = new BufferedPanel
+            var pathInputFrame = new BufferedPanel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = CardEdge,
+                Padding = new Padding(1),
+                Margin = Padding.Empty,
+            };
+            var pathInputLayout = new BufferedTableLayout
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3,
+                BackColor = Color.White,
+                Padding = new Padding(3, 0, 3, 0),
+                Margin = Padding.Empty,
+            };
+            pathInputLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            pathInputLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+            pathInputLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, _ninjaPath.PreferredHeight));
+            pathInputLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+            _ninjaPath.Margin = Padding.Empty;
+            pathInputLayout.Controls.Add(_ninjaPath, 0, 1);
+            pathInputFrame.Controls.Add(pathInputLayout);
+            pathBlock.Controls.Add(pathInputFrame, 0, 2);
+
+            int pathSectionHeight = settingsVerticalGap + sectionTitleHeight + settingsVerticalGap + pathBoxHeight + pathBottomGap;
+            var pathSection = new BufferedPanel
             {
                 Dock = DockStyle.Fill,
                 BackColor = WindowBg,
-                Padding = new Padding(sectionInset, bottomBarTopPadding, sectionInset, bottomBarBottomPadding),
+                Padding = new Padding(settingsInset, settingsVerticalGap, settingsInset, pathBottomGap),
                 Margin = Padding.Empty,
             };
-            bottomBar.Controls.Add(pathBlock);
+            pathSection.Controls.Add(pathBlock);
 
+            int settingsHeight = pathSectionHeight;
             int contentHeight = buttonHeight * 3 + buttonGap * 2 + sectionInset * 2;
-            int bottomBarHeight = pathLabelHeight + pathRowGap + pathBoxHeight + bottomBarTopPadding + bottomBarBottomPadding;
-
             var root = new BufferedTableLayout
             {
                 Dock = DockStyle.Fill,
@@ -263,15 +301,15 @@ namespace NT8AutoLogin
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 1));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, contentHeight));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 1));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, bottomBarHeight));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, settingsHeight));
             root.Controls.Add(topBar, 0, 0);
             root.Controls.Add(new BufferedPanel { Dock = DockStyle.Fill, BackColor = DividerColor, Margin = Padding.Empty }, 0, 1);
             root.Controls.Add(contentTable, 0, 2);
             root.Controls.Add(new BufferedPanel { Dock = DockStyle.Fill, BackColor = DividerColor, Margin = Padding.Empty }, 0, 3);
-            root.Controls.Add(bottomBar, 0, 4);
+            root.Controls.Add(pathSection, 0, 4);
 
             Controls.Add(root);
-            ClientSize = new Size(580, topBarHeight + contentHeight + bottomBarHeight + 2);
+            ClientSize = new Size(580, topBarHeight + contentHeight + settingsHeight + 2);
 
             _btnClean.Click += async (_, __) => await RunCleanAsync();
             _btnLaunch.Click += (_, __) => RunLaunchAsync();
@@ -280,7 +318,7 @@ namespace NT8AutoLogin
             _btnDefaultPath.Click += (_, __) => OnUseDefaultPath();
 
             AppendLog("--------- Started ---------");
-            AppendLog("Ready. Click 'Clear Data' or 'Priority Launch'. Use 'Reset' to switch accounts.");
+            AppendLog("Ready. Click 'Priority Launch'; use 'Reset' to switch accounts; use 'Clear Data' for local cleanup.");
             LogSavedPathStatus();
         }
 
@@ -299,6 +337,39 @@ namespace NT8AutoLogin
             b.AutoSize = false;
             b.FlatAppearance.MouseOverBackColor = ButtonHoverBg;
             b.FlatAppearance.MouseDownBackColor = ButtonPressBg;
+        }
+
+        private static Label MakeSectionTitle(string text)
+        {
+            return new Label
+            {
+                Text = text,
+                ForeColor = BandText,
+                Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold),
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty,
+                BackColor = WindowBg,
+                TextAlign = ContentAlignment.MiddleLeft,
+                UseMnemonic = false,
+            };
+        }
+
+        private static Label MakeSectionHint(string text)
+        {
+            return new Label
+            {
+                Text = text,
+                ForeColor = HintText,
+                Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Regular),
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty,
+                BackColor = WindowBg,
+                TextAlign = ContentAlignment.MiddleRight,
+                AutoEllipsis = true,
+                UseMnemonic = false,
+            };
         }
 
         private void OnResetCredentials()
@@ -405,7 +476,7 @@ namespace NT8AutoLogin
             SetBusy(true);
             try
             {
-                AppendLog("Cleaning NinjaTrader 8 data directories...");
+                AppendLog("Cleaning NinjaTrader 8 local data directories...");
                 await Task.Run(() => Program.RunNinjaClean(AppendLog));
                 AppendLog("Cleanup complete.");
             }

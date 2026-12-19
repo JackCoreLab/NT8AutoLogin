@@ -1,18 +1,4 @@
-# NT8 AutoLogin V1.0 Manual
-
-## Quick Download
-
-If you want to use the tool directly without building the source code, download:
-
-[`downloads/NT8-AutoLogin-V1.0.zip`](downloads/NT8-AutoLogin-V1.0.zip)
-
-The zip package currently contains:
-
-- `NT8 AutoLogin.exe`
-- `NT8 AutoLogin.exe.config`
-- `NT8 AutoLogin.pdb`
-
-After extraction, end users can launch `NT8 AutoLogin.exe` directly.
+# NT8 AutoLogin V1.1 Manual
 
 ## Contents
 
@@ -29,7 +15,8 @@ After extraction, end users can launch `NT8 AutoLogin.exe` directly.
 11. Build, Run, and Distribution
 12. Suggestions for Further Development
 13. FAQ
-14. Open-Source License
+14. Version History
+15. Open-Source License
 
 ---
 
@@ -39,12 +26,12 @@ After extraction, end users can launch `NT8 AutoLogin.exe` directly.
 
 It is designed for a very specific local automation workflow:
 
-1. Clean local cache and selected local database folders before launch
+1. Clean NinjaTrader local cache and fixed local database folders on demand
 2. Launch NinjaTrader with a higher process priority
 3. Detect the sign-in window and its controls
 4. Fill credentials and trigger sign-in automatically
 
-Current version: **V1.0**
+Current version: **V1.1**
 
 This project is intended to serve as:
 
@@ -88,13 +75,14 @@ Command-line mode still supports passing a custom path as the third argument.
 
 ### 3.1 Local Folder Cleanup
 
-The tool can delete and recreate selected directories under `Documents\NinjaTrader 8\`.
+The tool deletes and recreates a fixed set of directories under
+`Documents\NinjaTrader 8\`.
 
 This is useful for:
 
 - clearing cache
 - clearing temporary data
-- resetting selected local database folders before launch
+- resetting the fixed local database folders when needed
 
 ### 3.2 High-Priority Launch
 
@@ -165,16 +153,16 @@ Step 1: Launch the app
 
 Step 2: Verify the NinjaTrader path
 
-- Check the bottom path field
+- Check the path field
 - If NinjaTrader is installed outside the default location, use `Browse...` to select `NinjaTrader.exe`
 - Use `Default Path` if you want to switch back to the standard install folder
 - After a successful `Priority Launch`, the application automatically remembers that valid path
 
 Step 3: Choose an action
 
-- `Clear Data`: cleanup only
 - `Priority Launch`: launch NinjaTrader and auto sign-in
 - `Reset`: remove the saved local credential file
+- `Clear Data`: clean the fixed eight local data folders without launching NinjaTrader
 
 Step 4: Enter credentials on first use
 
@@ -220,10 +208,6 @@ The top band summarizes the utility purpose, such as:
 
 There are three buttons:
 
-- `Clear Data`
-  - cleanup only
-  - does not launch NinjaTrader
-
 - `Priority Launch`
   - does not clean first
   - launches NinjaTrader
@@ -233,6 +217,10 @@ There are three buttons:
 - `Reset`
   - deletes the saved local credential file
   - forces re-entry on the next priority launch
+
+- `Clear Data`
+  - cleans the fixed eight NinjaTrader local data folders
+  - does not launch NinjaTrader
 
 ### 5.3 Right Log Panel
 
@@ -248,9 +236,9 @@ This panel displays operational messages such as:
 
 The top of the log area also keeps the Discord community link pinned so it remains visible even while log content grows or is cleared.
 
-### 5.4 Bottom Path Field
+### 5.4 Path Settings Area
 
-The bottom path area contains:
+The path settings area contains:
 
 - the `NinjaTrader.exe` path field
 - `Browse...`
@@ -421,7 +409,7 @@ NT8 AutoLogin-main-EN/
     ├── Program.cs
     ├── MainForm.cs
     ├── CredentialsForm.cs
-    ├── App.config
+    ├── app.manifest
     ├── NinjaTrader.ico
     └── Properties/
         └── AssemblyInfo.cs
@@ -467,12 +455,15 @@ Responsible for metadata such as:
 - title
 - version
 
-### 8.5 `App.config`
+### 8.5 `app.manifest`
 
-Currently used for:
+This Windows application manifest is embedded in the EXE and currently defines:
 
-- .NET Framework startup configuration
-- WinForms DPI awareness
+- execution with the current user's privileges
+- Windows Common Controls visual styles
+- `SystemAware` DPI awareness
+
+Release builds no longer generate an external `NT8 AutoLogin.exe.config` file.
 
 ---
 
@@ -540,16 +531,18 @@ So this should be viewed as a **reasonable local security measure**, not enterpr
 
 ## 10. Cleanup Scope and Behavioral Boundaries
 
-The current cleanup targets are:
+Clicking `Clear Data` always cleans and recreates these eight folders:
 
-- `cache`
-- `db\cache`
-- `db\day`
-- `db\minute`
-- `db\tick`
-- `tmp`
-- `trace`
-- `log`
+| Folder | NinjaTrader data it corresponds to |
+| --- | --- |
+| `cache` | Local NT8 runtime cache. This commonly includes platform runtime, UI, resource, and temporary index cache. NinjaTrader can regenerate it after cleanup. |
+| `db\cache` | Local NT8 database cache. This is related to local market data, instruments, trading hours, and data-read cache. NinjaTrader can rebuild it. |
+| `tmp` | Temporary files created during runtime. These are normally safe to recreate. |
+| `log` | NinjaTrader log files. These correspond to historical log records shown in the Control Center Log tab. |
+| `db\day` | Local daily historical data, or Daily Bars. After cleanup, daily charts or tools that need daily data usually have to download it again from the data provider. |
+| `db\minute` | Local minute historical data, or Minute Bars, such as 1-minute, 5-minute, and 15-minute bars. Minute charts need to reload this data after cleanup. |
+| `db\tick` | Local tick historical data. Tick Replay, Historical Playback, Footprint, Volume Profile, and Order Flow tools often depend on it. After cleanup, the data provider must supply it again. |
+| `trace` | NinjaTrader diagnostic trace files. These are mainly used to troubleshoot platform errors, add-on exceptions, and connection issues. |
 
 All of them are resolved under:
 
@@ -561,15 +554,33 @@ Documents\NinjaTrader 8\
 
 This is not just a lightweight cache clear.
 
-Because selected `db` subdirectories are also recreated, local data may be removed.
+Because `db\day`, `db\minute`, and `db\tick` are also recreated, local
+historical market data may be removed.
 
 Possible effects:
 
 - local cache invalidation
 - historical data requiring re-download
 - slower first startup afterward
+- Tick Replay, Historical Playback, and Order Flow tools may need to reload or
+  re-download historical tick data on first use
 
-### 10.2 Design Boundary
+### 10.2 Relationship to Playback
+
+This project currently does not clean:
+
+```text
+Documents\NinjaTrader 8\db\replay
+```
+
+Therefore, Market Replay files are normally not deleted by this tool.
+
+However, Historical Playback, indicators, replay workflows, and order-flow
+tools that depend on local historical tick data may be affected after cleaning
+`db\tick`. That data may need to be downloaded or loaded again from the
+connected data provider.
+
+### 10.3 Design Boundary
 
 This project does **not**:
 
@@ -593,11 +604,43 @@ It only performs:
 
 The target machine must support **.NET Framework 4.8**.
 
-If needed, install it from Microsoft's official download page:
+End users only need the Runtime. If needed, install it from Microsoft's
+official download page:
 
 <https://dotnet.microsoft.com/download/dotnet-framework/net48>
 
-### 11.2 Build from the Command Line
+### 11.2 Minimal Build Environment
+
+To compile this project only, a full Visual Studio installation is not required.
+Recommended setup:
+
+- `.NET SDK 8.0.x x64`
+- `.NET Framework 4.8 Developer Pack`
+
+Official download pages:
+
+- .NET SDK 8.0:
+  <https://dotnet.microsoft.com/download/dotnet/8.0>
+- .NET Framework 4.8 Developer Pack:
+  <https://dotnet.microsoft.com/download/dotnet-framework/net48>
+
+Notes:
+
+- `.NET SDK` provides `dotnet build` and SDK-style project support
+- `.NET Framework 4.8 Developer Pack` provides the `net48` targeting pack
+- `.NET Framework 4.8 Runtime` is for running apps and does not replace the
+  Developer Pack for compilation
+
+After installation, reopen PowerShell and check:
+
+```powershell
+dotnet --info
+```
+
+If `.NET SDK 8.0.x` or a newer SDK is listed, the project can be built from
+the command line.
+
+### 11.3 Build from the Command Line
 
 Run this from the solution directory:
 
@@ -611,26 +654,27 @@ Output folder:
 NT8 AutoLogin\bin\Release\net48\
 ```
 
-### 11.3 Build with Visual Studio
+### 11.4 Build with Visual Studio (Optional)
 
-Recommended IDE:
+If you prefer a graphical IDE, you can install:
 
-- Visual Studio 2022
+- Visual Studio Community / Professional / Enterprise
+- or Visual Studio Build Tools
 
 Recommended workload:
 
 - `Desktop development with .NET`
 
-### 11.4 Typical End-User Distribution Files
+For this project, full Visual Studio is optional. The `.NET SDK 8.0.x x64`
+and `.NET Framework 4.8 Developer Pack` are enough for command-line builds.
+
+### 11.5 End-User Distribution File
 
 - `NT8 AutoLogin.exe`
-- `NT8 AutoLogin.exe.config`
 
-Debug symbols:
-
-- `NT8 AutoLogin.pdb`
-
-Most end users do not need the `pdb` file.
+Release builds embed the DPI settings in the EXE and disable debug-symbol output,
+so the file above is the complete distribution. The target machine must still
+support `.NET Framework 4.8`.
 
 ---
 
@@ -746,7 +790,7 @@ Because the GUI automatically saves the current valid `NinjaTrader.exe` path aft
 %AppData%\NT8 AutoLogin\settings.ini
 ```
 
-This is intended to make non-default install locations more convenient. If you want to switch back, use `Default Path` in the bottom path area.
+This is intended to make non-default install locations more convenient. If you want to switch back, use `Default Path` in the path settings area.
 
 ### Q7: Why keep both `README.md` and `README.txt`?
 
@@ -757,7 +801,37 @@ Because they serve different distribution scenarios:
 
 ---
 
-## 14. Open-Source License
+## 14. Version History
+
+### V1.1 (2026-07-27) - Interface And Single-File Distribution Improvements
+
+[Changed]
+
+- Reordered the left buttons to `Priority Launch`, `Reset`, and `Clear Data`
+  so the auto sign-in workflow remains visually primary.
+- Release builds now produce one EXE with embedded DPI settings and no external
+  configuration or PDB file.
+
+[Notes]
+
+- Added detailed descriptions for `cache`, `db\cache`, `db\day`,
+  `db\minute`, `db\tick`, `tmp`, `trace`, and `log`.
+- Added the boundary between Market Replay and Historical Playback impact.
+- The single-file build still requires `.NET Framework 4.8` on the target machine.
+- Auto sign-in behavior, credential storage, and the fixed cleanup folder list
+  are unchanged.
+
+### V1.0 (2026-05-29) - Initial Release
+
+[Added]
+
+- Added NinjaTrader 8 local data cleanup, priority launch, and auto sign-in.
+- Added encrypted local credential storage and custom NinjaTrader.exe path
+  support.
+
+---
+
+## 15. Open-Source License
 
 This project is released under the **MIT License**.
 
@@ -776,4 +850,4 @@ Within the terms of that license, you can:
 
 ---
 
-**NT8 AutoLogin V1.0 Manual — End**
+**NT8 AutoLogin V1.1 Manual — End**

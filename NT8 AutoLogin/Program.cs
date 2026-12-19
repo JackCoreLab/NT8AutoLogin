@@ -173,12 +173,24 @@ namespace NT8AutoLogin
             }
         }
 
-        private static void CleanNinjaFolders(string[] folders, Action<string> log)
+        private static readonly string[] DefaultCleanFolders =
+        {
+            "cache",
+            Path.Combine("db", "cache"),
+            Path.Combine("db", "day"),
+            Path.Combine("db", "minute"),
+            Path.Combine("db", "tick"),
+            "tmp",
+            "trace",
+            "log"
+        };
+
+        private static void CleanNinjaFolders(Action<string> log)
         {
             string ntDocDir = Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "NinjaTrader 8"));
             Action<string> write = log ?? (_ => { });
 
-            foreach (string folder in folders)
+            foreach (string folder in DefaultCleanFolders)
             {
                 string path = Path.GetFullPath(Path.Combine(ntDocDir, folder));
                 EnsurePathInsideRoot(ntDocDir, path);
@@ -206,17 +218,7 @@ namespace NT8AutoLogin
             if (IsNinjaTraderRunning())
                 throw new InvalidOperationException("NinjaTrader is already running. Please close it before cleaning data.");
 
-            CleanNinjaFolders(new[]
-            {
-                "cache",
-                Path.Combine("db", "cache"),
-                Path.Combine("db", "day"),
-                Path.Combine("db", "minute"),
-                Path.Combine("db", "tick"),
-                "tmp",
-                "trace",
-                "log"
-            }, log);
+            CleanNinjaFolders(log);
         }
 
         public static void LaunchNinjaTrader(string userName, string passwd, string ninjaExe)

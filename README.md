@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/CaptainJack1568/NT8AutoLogin/releases/latest">Download for Windows</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/CaptainJack1568/NT8AutoLogin/releases">All releases</a>
+  <strong><a href="https://github.com/JackCoreLab/NT8AutoLogin/releases/latest">Download for Windows</a></strong>
+  &nbsp; · &nbsp; <a href="https://github.com/JackCoreLab/NT8AutoLogin/releases">All releases</a>
   &nbsp; · &nbsp; <a href="PORTABLE.md#english">User guide</a>
   &nbsp; · &nbsp; <a href="LICENSE">MIT license</a>
 </p>
@@ -29,7 +29,7 @@
 
 **Requirements** · Windows, NinjaTrader 8.1.x and [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) or a later 4.x release. No SDK is required to run the app.
 
-1. Open [the latest release](https://github.com/CaptainJack1568/NT8AutoLogin/releases/latest) and download the **.exe** under **Assets**. Close NinjaTrader and double-click the downloaded file.
+1. Open [the latest release](https://github.com/JackCoreLab/NT8AutoLogin/releases/latest) and download the **.exe** under **Assets**. Close NinjaTrader and double-click the downloaded file.
 2. Check **Main Executable Path**. If needed, click **Browse...** and select your installed `NinjaTrader.exe`.
 3. Click **Priority Launch**, enter your password and select **OK**. Leave the username blank only if NinjaTrader remembers the correct one.
 4. Verify the result in NinjaTrader. The launcher remembers the executable path after submitting the sign-in form.

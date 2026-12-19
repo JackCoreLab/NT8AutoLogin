@@ -8,7 +8,7 @@
 
 ### 登录与换号
 
-1. 关闭 NinjaTrader，双击下载的 `NT8 AutoLogin V1.2.exe`。从 GitHub 下载时，文件名中的空格可能显示为句点。
+1. 关闭 NinjaTrader，双击从 GitHub 下载的 `NT8AutoLoginV1.2.exe`。本地构建的文件名为 `NT8 AutoLogin V1.2.exe`。
 2. 检查 **主程序路径**。如有需要，点击 **浏览** 并选择已安装的 `NinjaTrader.exe`。
 3. 点击 **优先启动**。首次使用时请输入密码。只有在 NinjaTrader 已记住正确用户名时，才可留空用户名。
 4. 在 NinjaTrader 中确认登录结果。下次使用 **优先启动** 即可再次登录，保留本地行情数据。
@@ -35,7 +35,7 @@ Download the EXE on a Windows PC with NinjaTrader 8.1.x and .NET Framework 4.8 o
 
 ### Sign in or switch accounts
 
-1. Close NinjaTrader and double-click `NT8 AutoLogin V1.2.exe`. GitHub may replace spaces in the downloaded filename with periods.
+1. Close NinjaTrader and double-click `NT8AutoLoginV1.2.exe` from GitHub. Local builds use the filename `NT8 AutoLogin V1.2.exe`.
 2. Check **Main Executable Path**. If needed, click **Browse** and select your installed `NinjaTrader.exe`.
 3. Click **Priority Launch**. Enter your password on first use. Leave the username blank only if NinjaTrader already remembers the correct username.
 4. Verify the result in NinjaTrader. Next time, click **Priority Launch** to sign in again while keeping your local market data.
